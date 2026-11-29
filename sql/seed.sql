@@ -1,0 +1,2 @@
+-- seed.sql : Örnek veriler (şube, araç sınıfı, araç, müşteri, kiralama)
+-- Sorumlu: B

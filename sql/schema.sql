@@ -1,0 +1,2 @@
+-- schema.sql : Tablo tanımları, birincil/yabancı anahtarlar, kısıtlar
+-- Sorumlu: A

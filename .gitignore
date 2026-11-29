@@ -1,0 +1,21 @@
+# Gizli bilgiler
+.env
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Veritabanı dosyaları
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

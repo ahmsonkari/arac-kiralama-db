@@ -1,0 +1,2 @@
+-- queries.sql : Rapor sorguları ve VIEW'lar
+-- Sorumlu: C

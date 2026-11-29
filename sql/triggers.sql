@@ -1,0 +1,3 @@
+-- triggers.sql : Trigger tanımları
+-- Sorumlu: B
+-- Planlanan: iade sonrası şube güncelleme, stok minimum altı transfer talebi, çakışan kiralama engeli

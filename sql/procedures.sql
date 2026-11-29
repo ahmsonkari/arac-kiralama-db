@@ -1,0 +1,3 @@
+-- procedures.sql : Saklı prosedür ve fonksiyonlar
+-- Sorumlu: C
+-- Planlanan: tek yön ücreti dahil fiyat hesaplama
