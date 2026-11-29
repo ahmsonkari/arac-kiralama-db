@@ -9,9 +9,9 @@ Araçların bir şubeden alınıp başka bir şubeye bırakılabildiği (tek yö
 ## Ekip
 | Kişi | Sorumluluk | Rol |
 |------|------------|-----|
-| A (lider) | ER diyagramı, şema, müşteri/araç/şube modülü | Lider |
-| B | Örnek veri, trigger'lar, kiralama ve iade akışı | Üye |
-| C | Prosedürler, sorgular/view'lar, transfer ve rapor modülü | Üye |
+| Ahmet (lider) | ER diyagramı, şema, müşteri/araç/şube modülü | Lider |
+| Asma | Örnek veri, trigger'lar, kiralama ve iade akışı | Üye |
+| Muhammed | Prosedürler, sorgular/view'lar, transfer ve rapor modülü | Üye |
 
 > İsimleri buraya yazın.
 
