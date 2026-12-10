@@ -166,10 +166,4 @@ erDiagram
 | Transfer tamamlanınca araç hedef şubeye geçsin | TRANSFER_TALEBI → ARAC, ARAC_HAREKET |
 | Fiyat hesabı: günlük ücret × gün + tek yön ücreti | ARAC_SINIFI, TEK_YON_UCRETI, KIRALAMA |
 
-## 6. Ekibin Karar Vermesi Gerekenler
 
-- [ ] Tablo ve sütun adları **Türkçe mi İngilizce mi** olacak? (Şu an Türkçe, aksansız.)
-- [ ] Hoca belirli bir ER **gösterimi** (Chen, crow's foot, UML) istiyor mu?
-- [ ] Çalışan/personel tablosu gerekli mi? (Şu an yok, kapsamı küçük tutmak için.)
-- [ ] Sigorta ve hasar takibi eklenecek mi? (Şu an yok.)
-- [ ] Veritabanı: PostgreSQL, MySQL veya SQLite?
