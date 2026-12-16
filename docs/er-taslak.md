@@ -1,8 +1,5 @@
 # ER Taslağı: Şubeler Arası Tek Yön Araç Kiralama ve Transfer Yönetim Sistemi
 
-> Bu bir ilk taslaktır. Ekip olarak inceleyip tablo/sütun ekleyip çıkarın.
-> Onaylanınca `sql/schema.sql` bu belgeye göre yazılır.
-> Dosyayı repoda `docs/er-diyagrami/er-taslak.md` olarak saklayın.
 
 ## 1. ER Diyagramı (Mermaid)
 
