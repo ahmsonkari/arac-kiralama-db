@@ -106,6 +106,76 @@ BEGIN
 END;
 $$;
 
+
+-- Transfer islemini tamamlar.
+-- Araci hedef subeye aktarir ve hareket kaydi olusturur.
+CREATE OR REPLACE FUNCTION fn_transfer_tamamla(
+    p_transfer_id INT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_arac_id INT;
+    v_kaynak_sube_id INT;
+    v_hedef_sube_id INT;
+    v_transfer_durum VARCHAR(20);
+    v_arac_sube_id INT;
+    v_arac_durum VARCHAR(20);
+    v_km INT;
+BEGIN
+    SELECT arac_id, kaynak_sube_id, hedef_sube_id, durum
+    INTO v_arac_id, v_kaynak_sube_id,
+         v_hedef_sube_id, v_transfer_durum
+    FROM transfer_talebi
+    WHERE transfer_id = p_transfer_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Transfer talebi bulunamadi.';
+    END IF;
+
+    IF v_transfer_durum NOT IN ('BEKLIYOR', 'YOLDA') THEN
+        RAISE EXCEPTION 'Transfer tamamlanamaz. Gecersiz durum.';
+    END IF;
+
+    SELECT mevcut_sube_id, durum, km
+    INTO v_arac_sube_id, v_arac_durum, v_km
+    FROM arac
+    WHERE arac_id = v_arac_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Arac bulunamadi.';
+    END IF;
+
+    IF v_arac_durum <> 'TRANSFERDE'
+       OR v_arac_sube_id <> v_kaynak_sube_id THEN
+        RAISE EXCEPTION 'Arac transfer icin uygun durumda degil.';
+    END IF;
+
+    UPDATE arac
+    SET mevcut_sube_id = v_hedef_sube_id,
+        durum = 'MUSAIT'
+    WHERE arac_id = v_arac_id;
+
+    UPDATE transfer_talebi
+    SET durum = 'TAMAMLANDI',
+        tamamlanma_tarihi = CURRENT_DATE
+    WHERE transfer_id = p_transfer_id;
+
+    INSERT INTO arac_hareket
+        (arac_id, kaynak_sube_id, hedef_sube_id,
+         hareket_tipi, kiralama_id, transfer_id,
+         hareket_tarihi, km)
+    VALUES
+        (v_arac_id, v_kaynak_sube_id, v_hedef_sube_id,
+         'TRANSFER', NULL, p_transfer_id,
+         CURRENT_DATE, v_km);
+END;
+$$;
+
+
 -- Ornek kullanim:
 -- SELECT fn_kiralama_baslat(1, 1, 1, 1, DATE '2027-01-10', DATE '2027-01-12', 2000.00);
 -- SELECT fn_kiralama_iade(4, DATE '2027-01-12', 25200);
