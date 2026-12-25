@@ -1,5 +1,5 @@
 # Uygulama
-_Kullanılacak teknoloji ve kurulum adımları belirlenince buraya yazılacak._
+Python (Flask) Web API ve basit bir HTML/JavaScript arayüzü. Kurulum adımları ana `README.md` dosyasındadır.
 
 Modüller:
 - A: şube, araç, müşteri yönetimi
