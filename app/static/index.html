@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Araç Kiralama</title>
+<style>
+:root { --ana:#1f4e79; --cizgi:#dde3ea; --yazi:#1d2733; --soluk:#5d6b7a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.45 "Segoe UI", Arial, sans-serif; color:var(--yazi); background:#f4f6f9; }
+header { background:var(--ana); color:#fff; padding:14px 24px 0; }
+h1 { font-size:19px; margin:0 0 10px; }
+nav { display:flex; gap:4px; flex-wrap:wrap; }
+nav button { background:none; color:#d5e2ef; border:0; padding:10px 16px; border-radius:6px 6px 0 0; }
+nav button.aktif { background:#f4f6f9; color:var(--ana); font-weight:600; }
+main { padding:20px 24px 40px; max-width:1440px; margin:auto; }
+.kutu { background:#fff; border:1px solid var(--cizgi); border-radius:8px; padding:16px; margin-bottom:16px; overflow-x:auto; }
+h2 { font-size:16px; margin:0 0 12px; }
+form, .satir { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+label { display:flex; flex-direction:column; font-size:13px; color:var(--soluk); gap:3px; }
+input, select { font:inherit; padding:7px 9px; border:1px solid #b8c3cf; border-radius:5px; min-width:120px; background:#fff; color:var(--yazi); }
+button { font:inherit; cursor:pointer; border:1px solid var(--ana); background:var(--ana); color:#fff; border-radius:5px; padding:7px 14px; }
+td button { padding:3px 9px; font-size:13px; background:#fff; color:var(--ana); margin-right:4px; }
+table { border-collapse:collapse; width:100%; }
+th, td { text-align:left; padding:8px 8px; border-bottom:1px solid var(--cizgi); white-space:nowrap; }
+th { font-size:13px; color:var(--soluk); }
+td.sayi, th.sayi { text-align:right; font-variant-numeric:tabular-nums; }
+.d { padding:2px 8px; border-radius:10px; font-size:12px; background:#e6ebf1; }
+.MUSAIT, .TAMAMLANDI { background:#d9f0e0; color:#14532d; }
+.KIRADA, .AKTIF, .YOLDA { background:#dbe9fb; color:#1e3a6e; }
+.BEKLIYOR, .BAKIMDA, .TRANSFERDE { background:#fdeecb; color:#6b4a00; }
+#mesaj { position:fixed; right:20px; bottom:20px; padding:12px 18px; border-radius:6px; color:#fff; background:#1b6b3a; display:none; max-width:420px; }
+#mesaj.hata { background:#a32020; }
+</style>
+</head>
+<body>
+<header><h1>Şubeler Arası Araç Kiralama</h1><nav id="nav"></nav></header>
+<main id="icerik"></main>
+<div id="mesaj" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const kacis = v => String(v ?? "-").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const BASLIK = {arac_id:"No", plaka:"Plaka", marka:"Marka", model:"Model", yil:"Yıl", sinif:"Sınıf", sube:"Şube", km:"Km", durum:"Durum",
+  musteri_id:"No", ad:"Ad", soyad:"Soyad", telefon:"Telefon", eposta:"E-posta", ehliyet_no:"Ehliyet no", kiralama_id:"No", musteri:"Müşteri",
+  alis_subesi:"Alış", iade_subesi:"İade", baslangic_tarihi:"Başlangıç", bitis_tarihi:"Bitiş", toplam_ucret:"Ücret", odenen:"Ödenen", kalan:"Kalan",
+  gecikme_gun:"Gecikme (gün)", transfer_id:"No", kaynak:"Nereden", hedef:"Nereye", olusturma_nedeni:"Açılış", talep_tarihi:"Talep", tamamlanma_tarihi:"Tamamlanma",
+  minimum_adet:"Minimum", musait:"Müsait", gelen:"Gelen", eksik:"Eksik", ay:"Ay", kiralama_sayisi:"Kiralama", gelir:"Gelir", giden:"Giden", net:"Net",
+  hareket_tarihi:"Tarih", hareket_tipi:"Hareket"};
+const DURUM = {MUSAIT:"Müsait", KIRADA:"Kirada", BAKIMDA:"Bakımda", TRANSFERDE:"Transferde", AKTIF:"Aktif", TAMAMLANDI:"Tamamlandı", IPTAL:"İptal",
+  BEKLIYOR:"Bekliyor", YOLDA:"Yolda", OTOMATIK:"Otomatik", MANUEL:"Manuel", KIRALAMA_IADE:"Kiralama iadesi", TRANSFER:"Transfer"};
+const PARA = ["toplam_ucret", "odenen", "kalan", "gelir"];
+const bugun = (ek = 0) => { const t = new Date(); t.setDate(t.getDate() + ek); return t.toLocaleDateString("sv"); };
+
+function mesaj(metin, hata) {
+  const m = $("#mesaj"); m.textContent = metin; m.className = hata ? "hata" : ""; m.style.display = "block";
+  clearTimeout(mesaj.t); mesaj.t = setTimeout(() => m.style.display = "none", 5000);
+}
+async function api(yol, metot = "GET", veri) {
+  const r = await fetch("/api/" + yol, {method: metot, headers: {"Content-Type": "application/json"}, body: veri && JSON.stringify(veri)});
+  const j = await r.json();
+  if (!r.ok) { mesaj(j.hata, true); throw new Error(j.hata); }
+  return j;
+}
+function tablo(satirlar, sutunlar, islemler) {
+  if (!satirlar.length) return "<p>Kayıt yok.</p>";
+  const sayi = s => satirlar.some(r => typeof r[s] === "number") && !s.endsWith("_id") && s !== "yil";
+  const hucre = (s, v) => PARA.includes(s) ? v.toLocaleString("tr-TR", {minimumFractionDigits: 2}) :
+    s === "durum" ? `<span class="d ${kacis(v)}">${kacis(DURUM[v] ?? v)}</span>` :
+    s === "km" && v != null ? v.toLocaleString("tr-TR") : s === "ay" ? kacis(v.slice(0, 7)) : kacis(DURUM[v] ?? v);
+  return "<table><tr>" + sutunlar.map(s => `<th class="${sayi(s) ? "sayi" : ""}">${BASLIK[s] ?? s}</th>`).join("") + (islemler ? "<th></th>" : "") + "</tr>" +
+    satirlar.map(r => "<tr>" + sutunlar.map(s => `<td class="${sayi(s) ? "sayi" : ""}">${hucre(s, r[s])}</td>`).join("") +
+      (islemler ? `<td>${islemler(r)}</td>` : "") + "</tr>").join("") + "</table>";
+}
+const sec = (ad, etiket, liste, id, yazi) => `<label>${etiket}<select name="${ad}">${liste.map(x => `<option value="${x[id]}">${kacis(yazi(x))}</option>`).join("")}</select></label>`;
+const gir = (ad, etiket, tip = "text", ek = "") => `<label>${etiket}<input name="${ad}" type="${tip}" ${ek}></label>`;
+const oku = f => Object.fromEntries(new FormData(f));
+const btn = (is, id, yazi) => `<button data-is="${is}" data-id="${id}">${yazi}</button>`;
+function formBagla(id, fn) { $(id).onsubmit = async e => { e.preventDefault(); try { await fn(oku(e.target)); ac(sayfa); } catch {} }; }
+
+const SAYFA = {
+  async Araçlar(el) {
+    const [a, s, c] = await Promise.all([api("araclar"), api("subeler"), api("siniflar")]);
+    el.innerHTML = `<div class="kutu"><h2>Yeni araç</h2><form id="f">${gir("plaka", "Plaka", "text", "required")}${gir("marka", "Marka", "text", "required")}
+      ${gir("model", "Model", "text", "required")}${gir("yil", "Yıl", "number", 'required value="2024"')}${sec("sinif_id", "Sınıf", c, "sinif_id", x => x.ad)}
+      ${sec("mevcut_sube_id", "Şube", s, "sube_id", x => x.ad)}${gir("km", "Km", "number", 'required value="0"')}<button>Ekle</button></form></div>
+      <div class="kutu"><h2>Araçlar</h2>${tablo(a, ["plaka", "marka", "model", "yil", "sinif", "sube", "km", "durum"], r => btn("gecmis", r.arac_id, "Geçmiş") +
+        (r.durum === "MUSAIT" ? btn("bakim", r.arac_id + "|" + r.km, "Bakıma al") : r.durum === "BAKIMDA" ? btn("musait", r.arac_id + "|" + r.km, "Bakımdan çıkar") : "") +
+        btn("aracsil", r.arac_id, "Sil"))}</div>`;
+    formBagla("#f", async d => { await api("araclar", "POST", d); mesaj("Araç eklendi."); });
+  },
+  async Müşteriler(el) {
+    const m = await api("musteriler");
+    el.innerHTML = `<div class="kutu"><h2>Yeni müşteri</h2><form id="f">${gir("ad", "Ad", "text", "required")}${gir("soyad", "Soyad", "text", "required")}${gir("telefon", "Telefon", "tel", "required")}
+      ${gir("eposta", "E-posta", "email", "required")}${gir("ehliyet_no", "Ehliyet no", "text", "required")}${gir("ehliyet_tarihi", "Ehliyet tarihi", "date", "required")}<button>Ekle</button></form></div>
+      <div class="kutu"><h2>Müşteriler</h2>${tablo(m, ["ad", "soyad", "telefon", "eposta", "ehliyet_no"], r => btn("musduzenle", [r.musteri_id, r.telefon, r.eposta].map(kacis).join("|"), "Düzenle") + btn("mussil", r.musteri_id, "Sil"))}</div>`;
+    formBagla("#f", async d => { await api("musteriler", "POST", d); mesaj("Müşteri eklendi."); });
+  },
+  async Kiralama(el) {
+    const [k, m, a, s] = await Promise.all([api("kiralamalar"), api("musteriler"), api("araclar?durum=MUSAIT"), api("subeler")]);
+    el.innerHTML = `<div class="kutu"><h2>Yeni kiralama</h2><form id="f">${sec("musteri_id", "Müşteri", m, "musteri_id", x => x.ad + " " + x.soyad)}
+      ${sec("arac_id", "Araç", a, "arac_id", x => `${x.plaka} ${x.model} (${x.sube})`)}${sec("iade_sube_id", "İade şubesi", s, "sube_id", x => x.ad)}
+      ${gir("baslangic", "Başlangıç", "date", `required value="${bugun()}"`)}${gir("bitis", "Bitiş", "date", `required value="${bugun(3)}"`)}
+      ${gir("pesinat", "Peşinat", "number", 'min="1" step="0.01"')}<label>Ödeme<select name="odeme_turu"><option value="KART">Kart</option><option value="NAKIT">Nakit</option><option value="HAVALE">Havale</option></select></label>
+      <button>Kirala</button><strong id="fiyat"></strong></form></div>
+      <div class="kutu"><h2>Kiralamalar</h2>${tablo(k, ["kiralama_id", "musteri", "plaka", "alis_subesi", "iade_subesi", "baslangic_tarihi", "bitis_tarihi", "toplam_ucret", "kalan", "gecikme_gun", "durum"],
+        r => (r.durum === "AKTIF" ? btn("iade", r.kiralama_id + "|" + r.baslangic_km, "İade al") + (r.odenen ? "" : btn("kiptal", r.kiralama_id, "İptal")) : "") + (r.kalan > 0 ? btn("odeme", r.kiralama_id + "|" + r.kalan, "Ödeme al") : ""))}</div>`;
+    const f = $("#f"), hesapla = async () => {
+      const r = await fetch("/api/fiyat?" + new URLSearchParams(oku(f))), j = await r.json();
+      $("#fiyat").textContent = r.ok ? "Toplam: " + j.toplam.toLocaleString("tr-TR") + " TL" : "";
+    };
+    f.onchange = hesapla; hesapla();
+    formBagla("#f", async d => { const r = await api("kiralamalar", "POST", d); mesaj(`Kiralama ${r.kiralama_id} açıldı. Kalan: ${r.kalan.toLocaleString("tr-TR")} TL`); });
+  },
+  async Transferler(el) {
+    const [t, a, s, st] = await Promise.all([api("transferler"), api("araclar?durum=MUSAIT"), api("subeler"), api("raporlar/stok")]);
+    el.innerHTML = `<div class="kutu"><h2>Yeni transfer</h2><form id="f">${sec("arac_id", "Araç", a, "arac_id", x => `${x.plaka} ${x.model} (${x.sube})`)}${sec("hedef_sube_id", "Nereye", s, "sube_id", x => x.ad)}<button>Talep aç</button></form></div>
+      <div class="kutu"><div class="satir" style="justify-content:space-between"><h2>Stok eksikleri</h2><button data-is="dengele" data-id="0">Eksikleri dengele</button></div>${tablo(st.filter(x => x.eksik > 0), ["sube", "sinif", "minimum_adet", "musait", "gelen", "eksik"])}</div>
+      <div class="kutu"><h2>Transferler</h2>${tablo(t, ["transfer_id", "plaka", "sinif", "kaynak", "hedef", "olusturma_nedeni", "talep_tarihi", "tamamlanma_tarihi", "durum"],
+        r => r.durum === "BEKLIYOR" ? btn("yola-cikar", r.transfer_id, "Yola çıkar") + btn("iptal", r.transfer_id, "İptal") : r.durum === "YOLDA" ? btn("tamamla", r.transfer_id, "Teslim alındı") : "")}</div>`;
+    formBagla("#f", async d => { await api("transferler", "POST", d); mesaj("Transfer talebi açıldı."); });
+  },
+  async Raporlar(el) {
+    const [t, g, k, s, z, m] = await Promise.all(["takip", "gelir", "akis", "stok", "guzergah", "musteri"].map(x => api("raporlar/" + x)));
+    el.innerHTML = `<div class="kutu"><h2>Geciken iadeler ve borçlar</h2>${tablo(t, ["kiralama_id", "musteri", "telefon", "plaka", "bitis_tarihi", "gecikme_gun", "kalan"])}</div>
+      <div class="kutu"><h2>Şubelerin tek yön araç dengesi</h2>${tablo(k, ["sube", "giden", "gelen", "net"])}</div>
+      <div class="kutu"><h2>Aylık gelir</h2>${tablo(g, ["ay", "sube", "kiralama_sayisi", "gelir"])}</div>
+      <div class="kutu"><h2>Tek yön güzergahlar</h2>${tablo(z, ["alis_subesi", "iade_subesi", "kiralama_sayisi", "gelir"])}</div>
+      <div class="kutu"><h2>Ortalamanın üzerinde harcayan müşteriler</h2>${tablo(m, ["musteri", "kiralama_sayisi", "gelir"])}</div>
+      <div class="kutu"><h2>Stok durumu</h2>${tablo(s, ["sube", "sinif", "minimum_adet", "musait", "gelen", "eksik"])}</div>`;
+  },
+};
+const ISLEM = {
+  async gecmis(id) {
+    const g = await api(`araclar/${id}/gecmis`);
+    $("#gecmis")?.remove();
+    $("#icerik").insertAdjacentHTML("afterbegin", `<div class="kutu" id="gecmis"><h2>Araç geçmişi</h2>${tablo(g, ["hareket_tarihi", "hareket_tipi", "kaynak", "hedef", "km"])}</div>`);
+    scrollTo(0, 0); return false;
+  },
+  bakim: (id, km) => api("araclar/" + id, "PUT", {km, durum: "BAKIMDA"}),
+  musait: (id, km) => api("araclar/" + id, "PUT", {km, durum: "MUSAIT"}),
+  aracsil: id => confirm("Araç silinsin mi?") ? api("araclar/" + id, "DELETE") : false,
+  mussil: id => confirm("Müşteri silinsin mi?") ? api("musteriler/" + id, "DELETE") : false,
+  musduzenle(id, telefon, eposta) {
+    const t = prompt("Telefon", telefon); if (!t) return false;
+    const e = prompt("E-posta", eposta); return e ? api("musteriler/" + id, "PUT", {telefon: t, eposta: e}) : false;
+  },
+  iade(id, km) { const k = prompt("İade kilometresi", km); return k ? api(`kiralamalar/${id}/iade`, "POST", {iade_tarihi: bugun(), bitis_km: k}) : false; },
+  kiptal: id => confirm("Kiralama iptal edilsin mi?") ? api(`kiralamalar/${id}/iptal`, "POST") : false,
+  odeme(id, kalan) { const t = prompt("Tutar (TL)", kalan); return t ? api(`kiralamalar/${id}/odemeler`, "POST", {tutar: t, odeme_turu: "KART"}) : false; },
+  dengele: async () => { const r = await api("transferler/dengele", "POST"); mesaj(r.acilan + " transfer talebi açıldı."); return "sessiz"; },
+};
+for (const i of ["yola-cikar", "tamamla", "iptal"]) ISLEM[i] = id => api(`transferler/${id}/${i}`, "POST");
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-is]"); if (!b) return;
+  try { const r = await ISLEM[b.dataset.is](...b.dataset.id.split("|")); if (r === false) return; if (r !== "sessiz") mesaj("İşlem tamamlandı."); await ac(sayfa); } catch {}
+});
+let sayfa;
+async function ac(ad) {
+  sayfa = ad;
+  $("#nav").innerHTML = Object.keys(SAYFA).map(s => `<button class="${s === ad ? "aktif" : ""}" onclick="ac('${s}')">${s}</button>`).join("");
+  await SAYFA[ad]($("#icerik"));
+}
+ac("Araçlar");
+</script>
+</body>
+</html>

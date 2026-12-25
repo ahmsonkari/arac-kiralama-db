@@ -1,35 +1,40 @@
 # Şubeler Arası Tek Yön Araç Kiralama ve Transfer Yönetim Sistemi
 
-Veri Tabanı Sistemleri dersi dönem projesi (2026).
+BMÜ329 Veri Tabanı Sistemleri dönem projesi, Grup 13.
 
-## Proje Özeti
-Araçların bir şubeden alınıp başka bir şubeye bırakılabildiği (tek yön) kiralama sistemi.
-Şubeler arası araç dengesizliği oluştuğunda transfer talepleri üretilir ve takip edilir.
+| Kişi | Sorumluluk |
+|------|------------|
+| Ahmad (lider) | ER diyagramı, şema, normalizasyon |
+| Esma | Örnek veri, trigger'lar, kiralama ve iade akışı |
+| Muhammed | Prosedürler, sorgular/view'lar, transfer ve rapor modülü |
 
-## Ekip
-| Kişi | Sorumluluk | Rol |
-|------|------------|-----|
-| Ahmet (lider) | ER diyagramı, şema, müşteri/araç/şube modülü | Lider |
-| Asma | Örnek veri, trigger'lar, kiralama ve iade akışı | Üye |
-| Muhammed | Prosedürler, sorgular/view'lar, transfer ve rapor modülü | Üye |
+## Veri tabanı (SQL Server)
+SSMS'te dosyaları **bu sırayla** açıp F5 ile çalıştırın:
 
-> İsimleri buraya yazın.
+1. `sql/schema.sql` (veri tabanını ve tabloları kurar, tekrar çalışırsa verileri siler)
+2. `sql/seed.sql`
+3. `sql/views.sql`
+4. `sql/triggers.sql`
+5. `sql/kiralama_iade.sql`
+6. `sql/procedures.sql`
 
-## Klasör Yapısı
+- `sql/queries/` : gereksinim sorguları
+- `sql/testler.sql` : yordam ve tetikleyici testleri (veriyi değiştirmez; bazı testler bilerek hata verir)
+- `sql/transactions.sql` : COMMIT / ROLLBACK senaryoları (kayıt ekler)
+
+## Uygulama
+Python 3 ve "ODBC Driver 17 (veya 18) for SQL Server" gerekir.
+
 ```
-docs/            ER diyagramı, normalizasyon, rapor, sunum
-sql/             schema, seed, triggers, procedures, queries
-app/             uygulama kodu
-.env.example     ayar dosyası örneği (gerçek .env GitHub'a gitmez)
+pip install -r app/requirements.txt
+copy .env.example .env
 ```
 
-## Kurulum
-1. `.env.example` dosyasını `.env` olarak kopyalayın ve değerleri doldurun.
-2. SQL dosyalarını sırayla çalıştırın: `schema.sql` → `seed.sql` → `triggers.sql` → `procedures.sql`
-3. Uygulama kurulumu: `app/README.md`
+`.env` içindeki `DB_SERVER` değerine SSMS'te bağlandığınız sunucu adını yazın. Sonra:
 
-## Tablolar
-_Tablo listesi kesinleşince her tablo için bir cümlelik açıklama yazılacak._
+```
+cd app
+python app.py
+```
 
-## Çalışma Kuralları
-Bkz. `docs/CALISMA_KURALLARI.md`
+Tarayıcıda http://127.0.0.1:5000 adresini açın.
